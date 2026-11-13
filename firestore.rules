@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function emailToDocKey(email) {
+      return email.lower().replace('[^a-zA-Z0-9_-]', '_');
+    }
+
+    function isPrimaryHost() {
+      return isVerifiedEmail() && request.auth.token.email.lower() == 'hanismors18@gmail.com';
+    }
+
+    function isCohost() {
+      return isVerifiedEmail()
+        && exists(/databases/$(database)/documents/cohosts/$(emailToDocKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/cohosts/$(emailToDocKey(request.auth.token.email))).data.email == request.auth.token.email.lower();
+    }
+
+    function isHost() {
+      return isPrimaryHost() || isCohost() || (
+        isVerifiedEmail() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPropertyCalendar(data) {
+      return data.keys().hasAll(['bookedDates', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['bookedDates', 'updatedAt', 'updatedBy'])
+        && data.bookedDates is list
+        && data.bookedDates.size() <= 1000
+        && (data.bookedDates.size() == 0 || (
+          data.bookedDates[0] is string
+          && data.bookedDates[0].size() == 10
+          && data.bookedDates[0].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        ))
+        && data.updatedAt == request.time
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidHostSettings(data) {
+      return data.keys().hasAll(['icalUrl', 'sheetUrl', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['icalUrl', 'sheetUrl', 'updatedAt', 'updatedBy'])
+        && data.icalUrl is string
+        && data.icalUrl.size() <= 500
+        && data.sheetUrl is string
+        && data.sheetUrl.size() <= 500
+        && data.updatedAt == request.time
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidCohost(data, cohostId) {
+      return data.keys().hasAll(['email', 'label', 'role', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'label', 'role', 'addedBy', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.email == data.email.lower()
+        && emailToDocKey(data.email) == cohostId
+        && data.label is string
+        && data.label.size() <= 60
+        && data.role is string
+        && data.role == 'cohost'
+        && data.addedBy is string
+        && data.addedBy.size() >= 1
+        && data.addedBy.size() <= 128
+        && data.addedBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['role', 'createdAt'])
+        && data.keys().hasOnly(['role', 'createdAt'])
+        && data.role is string
+        && data.role.size() <= 32
+        && (data.role == 'host' || data.role == 'cohost')
+        && data.createdAt == request.time;
+    }
+
+    // Public availability document (zero PII): guests can get 'hma-guesthouse', only verified host or co-host can write
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId) && propertyId == 'hma-guesthouse';
+      allow list: if false;
+      allow create: if isVerifiedEmail()
+        && isValidId(propertyId)
+        && propertyId == 'hma-guesthouse'
+        && isValidPropertyCalendar(incoming())
+        && isHost();
+      allow update: if isVerifiedEmail()
+        && isValidId(propertyId)
+        && propertyId == 'hma-guesthouse'
+        && isValidPropertyCalendar(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['bookedDates', 'updatedAt', 'updatedBy'])
+        && isHost();
+      allow delete: if false;
+    }
+
+    // Strictly private host settings (Booking.com secret iCal URL, Sheet URL)
+    match /hostSettings/{settingId} {
+      allow get: if isVerifiedEmail()
+        && isValidId(settingId)
+        && settingId == 'hma-guesthouse'
+        && isHost();
+      allow list: if false;
+      allow create: if isVerifiedEmail()
+        && isValidId(settingId)
+        && settingId == 'hma-guesthouse'
+        && isValidHostSettings(incoming())
+        && isHost();
+      allow update: if isVerifiedEmail()
+        && isValidId(settingId)
+        && settingId == 'hma-guesthouse'
+        && isValidHostSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['icalUrl', 'sheetUrl', 'updatedAt', 'updatedBy'])
+        && isHost();
+      allow delete: if false;
+    }
+
+    // Email-based co-host authorizations (managed strictly by primary host)
+    match /cohosts/{cohostId} {
+      allow get: if isVerifiedEmail()
+        && isValidId(cohostId)
+        && (
+          isPrimaryHost() ||
+          (cohostId == emailToDocKey(request.auth.token.email) && (resource == null || existing().email == request.auth.token.email.lower()))
+        );
+      allow list: if isVerifiedEmail() && (
+        isPrimaryHost() ||
+        existing().email == request.auth.token.email.lower()
+      );
+      allow create: if isPrimaryHost()
+        && isValidId(cohostId)
+        && isValidCohost(incoming(), cohostId);
+      allow update: if false;
+      allow delete: if isPrimaryHost() && isValidId(cohostId);
+    }
+
+    // Co-host / Admin UID role registry
+    match /admins/{adminId} {
+      allow get: if isVerifiedEmail()
+        && isValidId(adminId)
+        && (request.auth.uid == adminId || isPrimaryHost());
+      allow list: if false;
+      allow create: if isPrimaryHost()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isPrimaryHost() && isValidId(adminId);
+    }
+  }
+}

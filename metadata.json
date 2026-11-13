@@ -1,0 +1,6 @@
+{
+  "name": "HMA Guesthouse - Sepang Homestay near KLIA",
+  "description": "Clean, warm 2-bedroom single-story family homestay in Kampung Baru Lanjut, Sepang near KLIA & Sepang International Circuit.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

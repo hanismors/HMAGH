@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "PropertyCalendar": {
+      "title": "PropertyCalendar",
+      "description": "Public reservation calendar availability (booked date keys only, zero PII) for HMA Guesthouse.",
+      "type": "object",
+      "properties": {
+        "bookedDates": {
+          "type": "array",
+          "description": "Sorted list of booked stay night date strings in YYYY-MM-DD format (max 1000)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when availability was last modified by the host."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified host user who last updated the calendar."
+        }
+      },
+      "required": ["bookedDates", "updatedAt", "updatedBy"]
+    },
+    "HostSettings": {
+      "title": "HostSettings",
+      "description": "Private host-only channel synchronization settings (Booking.com iCal link & Google Sheet CSV URL).",
+      "type": "object",
+      "properties": {
+        "icalUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Private Booking.com or OTA iCalendar export URL."
+        },
+        "sheetUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional published Google Sheet CSV URL."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were updated."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified host user who last updated the settings."
+        }
+      },
+      "required": ["icalUrl", "sheetUrl", "updatedAt", "updatedBy"]
+    },
+    "CohostUser": {
+      "title": "CohostUser",
+      "description": "Email-based co-host authorization added by the primary property owner.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Normalized lowercase Google account email authorized as co-host."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional name or role label for the co-host."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["cohost"],
+          "maxLength": 32
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "label", "role", "addedBy", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly authorized co-host administrator marker.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["host", "cohost"],
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/PropertyCalendar" },
+      "description": "Publicly readable calendar availability document (only 'hma-guesthouse'), writable exclusively by verified host or authorized co-hosts."
+    },
+    "/hostSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/HostSettings" },
+      "description": "Strictly private host-only integration settings containing secret iCal feed URLs."
+    },
+    "/cohosts/{cohostId}": {
+      "schema": { "$ref": "#/entities/CohostUser" },
+      "description": "Co-hosts authorized by Google email address (managed exclusively by primary owner)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized host/co-host UID registry."
+    }
+  }
+}
