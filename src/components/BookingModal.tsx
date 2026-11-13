@@ -59,15 +59,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({ checkInDate, pricing
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div 
-        className="relative max-w-lg w-full bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-8 animate-in zoom-in-95 duration-150"
+        className="relative max-w-lg w-full bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-4 sm:my-8 animate-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Header Bar */}
-        <div className="bg-[#1b4332] text-white px-6 py-5 flex items-center justify-between">
+        <div className="bg-[#1b4332] text-white px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-emerald-300 uppercase tracking-wider block">
               {t.booking.eyebrow}
@@ -87,10 +87,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({ checkInDate, pricing
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 max-h-[82vh] overflow-y-auto">
           
           {/* Selected Date & Nights summary */}
-          <div className="bg-[#fbf9f5] rounded-2xl p-4 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-[#fbf9f5] rounded-2xl p-3.5 sm:p-4 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
               <div className="text-xs text-stone-500 font-medium">{t.booking.checkIn}</div>
               <div className="text-base font-bold text-[#1b4332] flex items-center gap-1.5 mt-0.5">
@@ -115,7 +115,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ checkInDate, pricing
           </div>
 
           {/* Stay Configuration Inputs */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             {/* Number of Nights */}
             <div>
               <label htmlFor="nights-input" className="block text-xs font-semibold text-stone-700 mb-1.5">
@@ -160,7 +160,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ checkInDate, pricing
                   id="guests-select"
                   value={guests}
                   onChange={e => setGuests(Number(e.target.value))}
-                  className="w-full py-2.5 px-3 bg-white border border-stone-300 rounded-xl text-sm font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1b4332]"
+                  className="w-full appearance-none py-2.5 pl-3 pr-9 bg-white border border-stone-300 rounded-xl text-sm font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1b4332]"
                 >
                   {t.booking.guestOptions.map((label, idx) => (
                     <option key={idx} value={idx + 1}>
@@ -205,9 +205,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({ checkInDate, pricing
           </div>
 
           {/* Total Cost Estimate Calculation + Night-by-Night Breakdown */}
-          <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
+          <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
                 <span className="text-xs text-[#2d6a4f] font-bold block">
                   {t.booking.estimatedTotal} ({nights}{' '}
                   {nights === 1 ? t.booking.nightSummarySingular : t.booking.nightSummaryPlural})
@@ -216,8 +216,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({ checkInDate, pricing
                   {t.booking.directNoCommission}
                 </span>
               </div>
-              <div className="text-right">
-                <span className="text-2xl font-extrabold text-[#1b4332] tabular-nums">
+              <div className="text-right shrink-0">
+                <span className="text-2xl font-extrabold text-[#1b4332] tabular-nums whitespace-nowrap">
                   RM {totalRM}
                 </span>
               </div>
@@ -245,7 +245,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ checkInDate, pricing
                           {getRateTag(night.rateType)}
                         </span>
                       </span>
-                      <span className="font-bold text-[#1b4332] tabular-nums">
+                      <span className="font-bold text-[#1b4332] tabular-nums whitespace-nowrap shrink-0">
                         RM {night.rate}
                       </span>
                     </div>

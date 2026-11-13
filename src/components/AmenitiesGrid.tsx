@@ -110,7 +110,7 @@ export const AmenitiesGrid: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* Column 1: Living Hall & Rooms */}
-          <div className="bg-white rounded-2xl p-7 border border-stone-200/90 shadow-xs flex flex-col justify-between">
+          <div className="bg-white rounded-2xl p-5 sm:p-7 border border-stone-200/90 shadow-xs flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 pb-5 mb-5 border-b border-stone-100">
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#1b4332] flex items-center justify-center shrink-0">
@@ -141,7 +141,7 @@ export const AmenitiesGrid: React.FC = () => {
           </div>
 
           {/* Column 2: Fully Furnished Kitchen & Laundry */}
-          <div className="bg-white rounded-2xl p-7 border border-stone-200/90 shadow-xs flex flex-col justify-between">
+          <div className="bg-white rounded-2xl p-5 sm:p-7 border border-stone-200/90 shadow-xs flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 pb-5 mb-5 border-b border-stone-100">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-900 flex items-center justify-center shrink-0">
@@ -172,7 +172,7 @@ export const AmenitiesGrid: React.FC = () => {
           </div>
 
           {/* Column 3: Policies & House Rules */}
-          <div className="bg-white rounded-2xl p-7 border border-stone-200/90 shadow-xs flex flex-col justify-between">
+          <div className="bg-white rounded-2xl p-5 sm:p-7 border border-stone-200/90 shadow-xs flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 pb-5 mb-5 border-b border-stone-100">
                 <div className="w-10 h-10 rounded-xl bg-stone-100 text-stone-800 flex items-center justify-center shrink-0">

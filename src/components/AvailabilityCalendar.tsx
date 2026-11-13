@@ -72,40 +72,40 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
   );
 
   return (
-    <section id="availability" className="py-16 sm:py-20 bg-[#f4f0e8]/40 border-b border-stone-200/80 scroll-mt-20">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="availability" className="py-12 sm:py-20 bg-[#f4f0e8]/40 border-b border-stone-200/80 scroll-mt-20">
+      <div className="max-w-5xl mx-auto px-2.5 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-10 px-2">
           <p className="text-xs uppercase tracking-widest font-bold text-[#1b4332] mb-2">
             {t.calendar.eyebrow}
           </p>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1b4332] tracking-tight">
             {t.calendar.heading}
           </h2>
-          <p className="mt-2 text-stone-600 text-sm sm:text-base">
+          <p className="mt-2 text-stone-600 text-sm sm:text-base leading-relaxed">
             {t.calendar.subheadingPrefix}{' '}
-            <span className="font-bold text-[#1b4332]">
+            <span className="inline-block font-bold text-[#1b4332] whitespace-nowrap">
               {t.calendar.weekdayTag}: RM {pricing.weekdayRate}
             </span>{' '}
-            ·{' '}
-            <span className="font-bold text-amber-800">
+            <span className="hidden sm:inline">·</span>{' '}
+            <span className="inline-block font-bold text-amber-800 whitespace-nowrap">
               {t.calendar.weekendTag}: RM {pricing.weekendRate}
             </span>
           </p>
         </div>
 
         {/* Main Calendar Card */}
-        <div className="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-8">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 shadow-sm p-3.5 sm:p-8">
           
           {/* Calendar Top Bar: Month & Navigation */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-6 border-b border-stone-100">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#1b4332] flex items-center justify-center shrink-0">
-                <CalendarIcon className="w-5 h-5" />
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-[#1b4332] flex items-center justify-center shrink-0">
+                <CalendarIcon className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
+                <h3 className="text-lg sm:text-2xl font-extrabold text-stone-900 tracking-tight">
                   {t.calendar.months[currentMonth]} {currentYear}
                 </h3>
                 <p className="text-xs text-stone-500">
@@ -115,14 +115,14 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
             </div>
 
             {/* Booking.com Sync & Month Navigation buttons */}
-            <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
               {onRefreshBookingCom && (
                 <button
                   type="button"
                   onClick={onRefreshBookingCom}
                   disabled={isSyncingBookingCom}
                   title={lang === 'ms' ? 'Klik untuk muat semula kalendar langsung dari Booking.com' : 'Click to refresh live calendar from Booking.com'}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Globe className="w-3.5 h-3.5 text-sky-700" />
                   <span className="hidden xs:inline">{t.calendar.bookingComLabel}</span>
@@ -131,64 +131,66 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={handlePrevMonth}
-                className="p-2.5 rounded-xl border border-stone-200 hover:bg-stone-50 active:bg-stone-100 text-stone-700 transition-colors cursor-pointer"
-                aria-label={t.calendar.prevMonth}
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentYear(today.getFullYear());
-                  setCurrentMonth(today.getMonth());
-                }}
-                className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 transition-colors cursor-pointer"
-              >
-                {t.calendar.today}
-              </button>
-              <button
-                type="button"
-                onClick={handleNextMonth}
-                className="p-2.5 rounded-xl border border-stone-200 hover:bg-stone-50 active:bg-stone-100 text-stone-700 transition-colors cursor-pointer"
-                aria-label={t.calendar.nextMonth}
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5 ml-auto sm:ml-0">
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  className="p-2 sm:p-2.5 rounded-xl border border-stone-200 hover:bg-stone-50 active:bg-stone-100 text-stone-700 transition-colors cursor-pointer"
+                  aria-label={t.calendar.prevMonth}
+                >
+                  <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentYear(today.getFullYear());
+                    setCurrentMonth(today.getMonth());
+                  }}
+                  className="px-3 py-2 text-xs font-semibold rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 transition-colors cursor-pointer"
+                >
+                  {t.calendar.today}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  className="p-2 sm:p-2.5 rounded-xl border border-stone-200 hover:bg-stone-50 active:bg-stone-100 text-stone-700 transition-colors cursor-pointer"
+                  aria-label={t.calendar.nextMonth}
+                >
+                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Color Legend */}
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-6 py-4 text-xs font-medium text-stone-600 border-b border-stone-100">
+          {/* Color Legend: 2x2 Grid on Mobile, Flex Row on Tablet/Desktop */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-start sm:items-center sm:justify-start gap-x-3 gap-y-2.5 sm:gap-6 py-3.5 sm:py-4 text-[11px] sm:text-xs font-medium text-stone-600 border-b border-stone-100 leading-tight">
             {/* Available */}
-            <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-md bg-emerald-100 border border-emerald-500 flex items-center justify-center">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-emerald-100 border border-emerald-500 flex items-center justify-center shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
               </span>
               <span className="font-semibold text-emerald-800">{t.calendar.legendAvailable}</span>
             </div>
 
             {/* Weekend / Event Rate */}
-            <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-md bg-amber-50 border border-amber-400 flex items-center justify-center">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-amber-50 border border-amber-400 flex items-center justify-center shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
               </span>
               <span className="font-semibold text-amber-800">{t.calendar.legendWeekend}</span>
             </div>
 
             {/* Booked */}
-            <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-md bg-rose-50 border border-rose-300 flex items-center justify-center">
-                <span className="text-[10px] font-bold text-rose-600 line-through">12</span>
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-rose-50 border border-rose-300 flex items-center justify-center shrink-0">
+                <span className="text-[9px] sm:text-[10px] font-bold text-rose-600 line-through">12</span>
               </span>
               <span className="font-semibold text-rose-700">{t.calendar.legendBooked}</span>
             </div>
 
             {/* Past */}
-            <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-md bg-stone-100 border border-stone-200 text-stone-400 flex items-center justify-center text-[10px]">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-stone-100 border border-stone-200 text-stone-400 flex items-center justify-center text-[10px] shrink-0">
                 -
               </span>
               <span className="text-stone-400">{t.calendar.legendPast}</span>
@@ -196,7 +198,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
           </div>
 
           {/* Weekday Headers */}
-          <div className="grid grid-cols-7 gap-1 sm:gap-2 pt-6 pb-2 text-center text-xs font-bold text-stone-500 uppercase tracking-wider">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2 pt-4 sm:pt-6 pb-2 text-center text-[11px] sm:text-xs font-bold text-stone-500 uppercase tracking-wider">
             {t.calendar.weekdays.map((dh, i) => (
               <div key={dh} className={`py-1 ${i === 4 || i === 5 ? 'text-amber-700' : ''}`}>
                 {dh}
@@ -211,10 +213,10 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl bg-stone-50/70 border border-stone-100 text-stone-400 flex flex-col justify-between select-none opacity-60"
+                    className="h-14 sm:h-20 p-1 sm:p-2 rounded-lg sm:rounded-xl bg-stone-50/70 border border-stone-100 text-stone-400 flex flex-col justify-between select-none opacity-60 overflow-hidden"
                   >
-                    <span className="text-xs font-medium tabular-nums">{day.dayNumber}</span>
-                    <span className="text-[10px] text-stone-400 hidden sm:block">{t.calendar.pastLabel}</span>
+                    <span className="text-[11px] sm:text-xs font-medium tabular-nums leading-none">{day.dayNumber}</span>
+                    <span className="text-[9px] sm:text-[10px] text-stone-400 hidden sm:block">{t.calendar.pastLabel}</span>
                   </div>
                 );
               }
@@ -223,20 +225,25 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl bg-rose-50/80 border border-rose-200/80 flex flex-col justify-between select-none"
+                    className={`h-14 sm:h-20 p-1 sm:p-2 rounded-lg sm:rounded-xl bg-rose-50/80 border border-rose-200/80 flex flex-col justify-between select-none overflow-hidden ${
+                      day.isToday ? 'ring-2 ring-rose-500/70' : ''
+                    }`}
                     title={`${t.calendar.bookedLabel}: ${day.dateKey}`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-rose-800 line-through tabular-nums">
+                    <div className="flex items-center justify-between gap-0.5">
+                      <span className="text-[11px] sm:text-xs font-bold text-rose-800 line-through tabular-nums leading-none">
                         {day.dayNumber}
                       </span>
                       {day.isToday && (
-                        <span className="text-[9px] px-1 bg-rose-200 text-rose-900 rounded font-semibold">
-                          {t.calendar.today}
-                        </span>
+                        <>
+                          <span className="sm:hidden w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" aria-label={t.calendar.today} />
+                          <span className="hidden sm:inline text-[9px] px-1 bg-rose-200 text-rose-900 rounded font-semibold">
+                            {t.calendar.today}
+                          </span>
+                        </>
                       )}
                     </div>
-                    <span className="text-[10px] font-semibold text-rose-600 truncate">
+                    <span className="text-[9px] sm:text-[10px] font-semibold text-rose-600 truncate leading-none">
                       {t.calendar.bookedLabel}
                     </span>
                   </div>
@@ -252,7 +259,9 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                   key={idx}
                   type="button"
                   onClick={() => onSelectDate(day.dateKey)}
-                  className={`group h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl border transition-all text-left flex flex-col justify-between cursor-pointer ${
+                  className={`group h-14 sm:h-20 p-1 sm:p-2 rounded-lg sm:rounded-xl border transition-all text-left flex flex-col justify-between cursor-pointer overflow-hidden ${
+                    day.isToday ? 'ring-2 ring-[#1b4332] ring-offset-1 sm:ring-0 sm:ring-offset-0' : ''
+                  } ${
                     isCustomRate
                       ? day.isCurrentMonth
                         ? 'bg-amber-50/80 border-amber-400 hover:bg-amber-100/70 hover:border-amber-600 hover:shadow-md hover:scale-[1.02]'
@@ -263,34 +272,37 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                   }`}
                   aria-label={`Available date: ${day.dateKey} (RM ${day.nightlyRate}). Click to book.`}
                 >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className={`text-xs sm:text-sm font-extrabold tabular-nums ${isCustomRate ? 'text-amber-950' : 'text-[#1b4332]'}`}>
+                  <div className="flex items-center justify-between gap-0.5 w-full">
+                    <span className={`text-xs sm:text-sm font-extrabold tabular-nums leading-none ${isCustomRate ? 'text-amber-950' : 'text-[#1b4332]'}`}>
                       {day.dayNumber}
                     </span>
                     {day.isToday ? (
-                      <span className="text-[9px] px-1.5 py-0.2 bg-[#1b4332] text-white rounded font-bold">
-                        {t.calendar.today}
-                      </span>
+                      <>
+                        <span className="sm:hidden w-1.5 h-1.5 rounded-full bg-[#1b4332] shrink-0" aria-label={t.calendar.today} />
+                        <span className="hidden sm:inline text-[9px] px-1.5 py-0.2 bg-[#1b4332] text-white rounded font-bold">
+                          {t.calendar.today}
+                        </span>
+                      </>
                     ) : isCustomRate ? (
                       <span className="hidden sm:inline text-[9px] px-1 bg-amber-200/80 text-amber-950 rounded font-bold uppercase">
                         {t.calendar.eventLabel}
                       </span>
                     ) : null}
                   </div>
-                  <div className="flex items-center justify-between text-[10px] font-bold">
+                  <div className="flex items-center justify-between text-[10px] font-bold w-full">
                     <span className={`hidden sm:inline ${isCustomRate ? 'text-amber-800' : 'text-[#2d6a4f]'}`}>
                       {t.calendar.openLabel}
                     </span>
                     <span
-                      className={`text-[9px] sm:text-[10px] font-bold tabular-nums ${
+                      className={`text-[9.5px] sm:text-[10px] font-bold tabular-nums tracking-tight sm:tracking-normal leading-none whitespace-nowrap ${
                         isCustomRate
                           ? 'text-amber-900'
                           : isWeekendRate
                             ? 'text-amber-800'
-                            : 'text-stone-600'
+                            : 'text-stone-700 sm:text-stone-600'
                       }`}
                     >
-                      RM {day.nightlyRate}
+                      RM{day.nightlyRate}
                     </span>
                   </div>
                 </button>
