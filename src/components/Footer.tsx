@@ -1,19 +1,28 @@
 import React from 'react';
 import { MapPin, Phone, MessageCircle, Calendar, Lock, ShieldCheck } from 'lucide-react';
-import { HOST_PHONE, HOST_WHATSAPP_NUMBER, buildGeneralWhatsAppUrl } from '../utils/calendar';
+import { HOST_PHONE, HOST_WHATSAPP_NUMBER, buildGeneralWhatsAppUrl, type PricingConfig } from '../utils/calendar';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface FooterProps {
   onCheckDatesClick: () => void;
+  pricing: PricingConfig;
   isHostAuthenticated?: boolean;
   onHostAccessClick?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onCheckDatesClick,
+  pricing,
   isHostAuthenticated = false,
   onHostAccessClick,
 }) => {
-  const whatsappUrl = buildGeneralWhatsAppUrl();
+  const { lang, t } = useLanguage();
+  const whatsappUrl = buildGeneralWhatsAppUrl(lang);
+
+  const dynamicRateSummary =
+    lang === 'ms'
+      ? `Terus dari RM ${pricing.weekdayRate} (Hari Biasa) · RM ${pricing.weekendRate} (Hujung Minggu)`
+      : `Direct from RM ${pricing.weekdayRate} (Weekday) · RM ${pricing.weekendRate} (Weekend)`;
 
   return (
     <footer className="bg-[#1b4332] text-white pt-16 pb-12 border-t border-emerald-950">
@@ -28,7 +37,7 @@ export const Footer: React.FC<FooterProps> = ({
               HMA Guesthouse
             </h3>
             <p className="text-emerald-100/80 text-sm leading-relaxed max-w-sm">
-              A peaceful single-story 2-bedroom village homestay in Kampung Baru Lanjut, Sepang. Providing a restful haven just ~14 mins from KLIA and ~10 mins from Sepang International Circuit.
+              {t.footer.summary}
             </p>
             
             <div className="pt-2 flex items-center gap-3">
@@ -38,12 +47,12 @@ export const Footer: React.FC<FooterProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors"
-                aria-label="Official Facebook page"
+                aria-label={t.footer.fbPage}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                   <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                 </svg>
-                <span>Official Facebook Page</span>
+                <span>{t.footer.fbPage}</span>
               </a>
 
               <a
@@ -61,12 +70,12 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Quick Links */}
           <div className="lg:col-span-3 space-y-3">
             <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-300">
-              Quick Navigation
+              {t.footer.quickNav}
             </h4>
             <ul className="space-y-2 text-sm text-emerald-100/80">
               <li>
                 <a href="#amenities" className="hover:text-white transition-colors">
-                  Homestay Amenities & Rules
+                  {t.footer.navAmenities}
                 </a>
               </li>
               <li>
@@ -75,17 +84,17 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={onCheckDatesClick}
                   className="hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  Availability Calendar
+                  {t.footer.navAvailability}
                 </button>
               </li>
               <li>
                 <a href="#location" className="hover:text-white transition-colors">
-                  Location & Map Directions
+                  {t.footer.navLocation}
                 </a>
               </li>
               <li>
-                <span className="text-emerald-300/80 text-xs">
-                  Rates from RM 194 / Night
+                <span className="text-emerald-300/90 text-xs font-semibold">
+                  {dynamicRateSummary}
                 </span>
               </li>
             </ul>
@@ -94,7 +103,7 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Contact Details & Address */}
           <div className="lg:col-span-4 space-y-3">
             <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-300">
-              Homestay Contact
+              {t.footer.contactTitle}
             </h4>
             
             <div className="space-y-2.5 text-xs text-emerald-100/80">
@@ -115,7 +124,7 @@ export const Footer: React.FC<FooterProps> = ({
               <div className="flex items-center gap-2.5">
                 <MessageCircle className="w-4 h-4 text-emerald-300 shrink-0" />
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white font-medium">
-                  WhatsApp: +60 19-279 7339
+                  WhatsApp: {HOST_PHONE}
                 </a>
               </div>
             </div>
@@ -127,7 +136,7 @@ export const Footer: React.FC<FooterProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-[#1b4332] hover:bg-stone-100 rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-sm"
               >
                 <Calendar className="w-4 h-4" />
-                <span>Check Dates & Reserve</span>
+                <span>{t.footer.checkDatesCta}</span>
               </button>
             </div>
           </div>
@@ -136,9 +145,9 @@ export const Footer: React.FC<FooterProps> = ({
 
         {/* Bottom Quiet Legal & Copyright */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-emerald-200/60 gap-4">
-          <p>© {new Date().getFullYear()} HMA Guesthouse. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} HMA Guesthouse. {t.footer.copyright}</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <p>Kampung Baru Lanjut, Sepang · Near KLIA &amp; Sepang International Circuit</p>
+            <p>{t.footer.tagline}</p>
             {onHostAccessClick && (
               <button
                 type="button"
@@ -148,12 +157,12 @@ export const Footer: React.FC<FooterProps> = ({
                 {isHostAuthenticated ? (
                   <>
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>Host Portal</span>
+                    <span>{t.footer.hostPortal}</span>
                   </>
                 ) : (
                   <>
                     <Lock className="w-3 h-3" />
-                    <span>Host Access</span>
+                    <span>{t.footer.hostAccess}</span>
                   </>
                 )}
               </button>

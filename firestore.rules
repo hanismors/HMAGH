@@ -50,7 +50,7 @@ service cloud.firestore {
 
     function isValidPropertyCalendar(data) {
       return data.keys().hasAll(['bookedDates', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['bookedDates', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['bookedDates', 'weekdayRate', 'weekendRate', 'customRates', 'updatedAt', 'updatedBy'])
         && data.bookedDates is list
         && data.bookedDates.size() <= 1000
         && (data.bookedDates.size() == 0 || (
@@ -58,6 +58,9 @@ service cloud.firestore {
           && data.bookedDates[0].size() == 10
           && data.bookedDates[0].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         ))
+        && (!('weekdayRate' in data) || (data.weekdayRate is int && data.weekdayRate >= 50 && data.weekdayRate <= 10000))
+        && (!('weekendRate' in data) || (data.weekendRate is int && data.weekendRate >= 50 && data.weekendRate <= 10000))
+        && (!('customRates' in data) || (data.customRates is map && data.customRates.size() <= 366))
         && data.updatedAt == request.time
         && data.updatedBy is string
         && data.updatedBy.size() >= 1
@@ -107,7 +110,7 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
-    // Public availability document (zero PII): guests can get 'hma-guesthouse', only verified host or co-host can write
+    // Public availability & nightly rates document (zero PII): guests can get 'hma-guesthouse', only verified host or co-host can write
     match /properties/{propertyId} {
       allow get: if isValidId(propertyId) && propertyId == 'hma-guesthouse';
       allow list: if false;
@@ -120,7 +123,7 @@ service cloud.firestore {
         && isValidId(propertyId)
         && propertyId == 'hma-guesthouse'
         && isValidPropertyCalendar(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['bookedDates', 'updatedAt', 'updatedBy'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['bookedDates', 'weekdayRate', 'weekendRate', 'customRates', 'updatedAt', 'updatedBy'])
         && isHost();
       allow delete: if false;
     }

@@ -1,13 +1,16 @@
 import React from 'react';
-import { Calendar, MessageCircle, MapPin, Plane, Trophy, Users, ShieldCheck } from 'lucide-react';
-import { BASE_RATE_MYR, HOST_PHONE, buildGeneralWhatsAppUrl } from '../utils/calendar';
+import { Calendar, MessageCircle, MapPin, Plane, Trophy, Users, ShieldCheck, Home } from 'lucide-react';
+import { HOST_PHONE, buildGeneralWhatsAppUrl, type PricingConfig } from '../utils/calendar';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface HeroProps {
   onCheckDatesClick: () => void;
+  pricing: PricingConfig;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
-  const whatsappUrl = buildGeneralWhatsAppUrl();
+export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick, pricing }) => {
+  const { lang, t } = useLanguage();
+  const whatsappUrl = buildGeneralWhatsAppUrl(lang);
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#f5efe6]/70 via-[#fbf9f5] to-[#fbf9f5] pt-10 pb-16 lg:pt-16 lg:pb-24 border-b border-stone-200/60">
@@ -17,24 +20,24 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
           {/* Left Column: Value Proposition & CTAs */}
           <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
             
-            {/* Location & Trust Marker */}
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-stone-600">
+            {/* Location & Property Specs Marker */}
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-stone-600">
               <span className="flex items-center gap-1.5 text-[#1b4332]">
                 <MapPin className="w-4 h-4 text-[#2d6a4f]" />
-                <span>Kampung Baru Lanjut, Sepang</span>
+                <span>{t.hero.locationTag}</span>
               </span>
               <span aria-hidden="true" className="text-stone-300">·</span>
-              <span className="text-stone-500">2-Bedroom Family Homestay</span>
+              <span className="text-stone-600 font-semibold">{t.hero.propertyTag}</span>
             </div>
 
             {/* Main Headline */}
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#1b4332] tracking-tight leading-[1.15]" style={{ textWrap: 'balance' }}>
-              Peaceful Village Homestay Near KLIA & Sepang Circuit
+              {t.hero.headline}
             </h1>
 
             {/* Subheading / Description */}
             <p className="text-base sm:text-lg text-stone-600 leading-relaxed max-w-2xl">
-              Relax in a tranquil, fully equipped single-story home nestled in the friendly neighborhood of Kampung Baru Lanjut. Just a quick drive from airport terminals and international motorsports, offering complete comfort, lush garden breezes, and total privacy for your family.
+              {t.hero.description}
             </p>
 
             {/* Proximity / Drive Time Highlights */}
@@ -44,8 +47,8 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
                   <Plane className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs text-stone-500 font-medium">KLIA / KLIA2</div>
-                  <div className="text-sm font-bold text-stone-800">~14 Mins Drive</div>
+                  <div className="text-xs text-stone-500 font-medium">{t.hero.kliaLabel}</div>
+                  <div className="text-sm font-bold text-stone-800">{t.hero.kliaTime}</div>
                 </div>
               </div>
 
@@ -54,23 +57,28 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
                   <Trophy className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs text-stone-500 font-medium">Sepang Circuit</div>
-                  <div className="text-sm font-bold text-stone-800">~10 Mins Drive</div>
+                  <div className="text-xs text-stone-500 font-medium">{t.hero.circuitLabel}</div>
+                  <div className="text-sm font-bold text-stone-800">{t.hero.circuitTime}</div>
                 </div>
               </div>
             </div>
 
             {/* Starting Rate & Primary CTAs */}
             <div className="pt-2 space-y-4">
-              {/* Rate Callout */}
-              <div className="flex items-baseline gap-2">
-                <span className="text-xs uppercase tracking-wider font-semibold text-stone-500">Rates from</span>
-                <span className="text-3xl sm:text-4xl font-extrabold text-[#1b4332] tabular-nums">
-                  RM {BASE_RATE_MYR}
+              {/* Rate Callout (Weekday & Weekend) */}
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
+                <span className="text-xs uppercase tracking-wider font-semibold text-stone-500">
+                  {t.hero.directRateLabel}
                 </span>
-                <span className="text-stone-500 font-medium">/ night</span>
-                <span className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md font-medium border border-emerald-200/60 ml-2">
-                  Entire Homestay
+                <span className="text-3xl sm:text-4xl font-extrabold text-[#1b4332] tabular-nums">
+                  RM {pricing.weekdayRate}
+                </span>
+                <span className="text-stone-500 font-medium">{t.hero.perNight}</span>
+                <span className="text-xs text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-md font-semibold border border-amber-200/80">
+                  {t.hero.weekdayWeekendChip}: RM {pricing.weekendRate}
+                </span>
+                <span className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md font-medium border border-emerald-200/60">
+                  {t.hero.entireHomestay}
                 </span>
               </div>
 
@@ -82,7 +90,7 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
                   className="flex items-center justify-center gap-2.5 px-6 py-3.5 text-base font-semibold text-white bg-[#1b4332] hover:bg-[#143527] rounded-xl shadow-md hover:shadow-lg transition-all duration-200 active:scale-[0.99] cursor-pointer"
                 >
                   <Calendar className="w-5 h-5" />
-                  <span>Check Available Dates</span>
+                  <span>{t.hero.checkAvailableDates}</span>
                 </button>
 
                 <a
@@ -92,7 +100,7 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
                   className="flex items-center justify-center gap-2.5 px-6 py-3.5 text-base font-semibold text-[#1b4332] bg-[#fdfbf7] hover:bg-emerald-50/60 border border-emerald-800/20 rounded-xl shadow-xs transition-all duration-200 cursor-pointer"
                 >
                   <MessageCircle className="w-5 h-5 text-[#2d6a4f]" />
-                  <span>Direct WhatsApp ({HOST_PHONE})</span>
+                  <span>{t.hero.directWhatsapp} ({HOST_PHONE})</span>
                 </a>
               </div>
             </div>
@@ -101,15 +109,18 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
             <div className="flex flex-wrap items-center gap-4 text-xs text-stone-500 pt-2">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#2d6a4f]" />
-                Self Check-In from 2:00 PM
+                {t.hero.selfCheckIn}
               </span>
               <span aria-hidden="true">·</span>
               <span className="flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#2d6a4f]" />
-                Accommodates 4–6 Guests
+                {t.hero.capacityNote}
               </span>
               <span aria-hidden="true">·</span>
-              <span>No Hidden Booking Fees</span>
+              <span className="flex items-center gap-1.5">
+                <Home className="w-4 h-4 text-[#2d6a4f]" />
+                {t.hero.fullyFurnished}
+              </span>
             </div>
 
           </div>
@@ -119,7 +130,7 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
             <div className="relative group rounded-3xl overflow-hidden bg-stone-200 border-4 border-white shadow-xl">
               <img
                 src="/src/assets/images/hma_guesthouse_exterior_1794455113341.jpg"
-                alt="HMA Guesthouse exterior in Kampung Baru Lanjut Sepang with front porch and tropical garden"
+                alt={t.hero.imageAlt}
                 className="w-full h-[380px] sm:h-[460px] lg:h-[500px] object-cover transition-transform duration-500 group-hover:scale-102"
                 referrerPolicy="no-referrer"
               />
@@ -127,15 +138,17 @@ export const Hero: React.FC<HeroProps> = ({ onCheckDatesClick }) => {
               
               {/* Overlay Caption on Image */}
               <div className="absolute bottom-5 left-5 right-5 text-white">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-emerald-300 uppercase tracking-wider">HMA Guesthouse</p>
-                    <p className="text-lg font-bold text-white drop-shadow-sm">2417, Jalan 1, Kampung Baru Lanjut</p>
-                    <p className="text-xs text-stone-200">Gated private parking & peaceful garden porch</p>
+                    <p className="text-lg font-bold text-white drop-shadow-sm">{t.hero.imageAddress}</p>
+                    <p className="text-xs text-stone-200">{t.hero.imageSubtitle}</p>
                   </div>
-                  <div className="bg-white/95 text-stone-900 rounded-xl px-3 py-1.5 text-center shadow-md">
-                    <span className="block text-[10px] uppercase font-bold text-stone-500">From</span>
-                    <span className="text-base font-extrabold text-[#1b4332] tabular-nums">RM 194</span>
+                  <div className="bg-white/95 text-stone-900 rounded-xl px-3 py-1.5 text-center shadow-md shrink-0">
+                    <span className="block text-[10px] uppercase font-bold text-stone-500">{t.hero.fromLabel}</span>
+                    <span className="text-base font-extrabold text-[#1b4332] tabular-nums">
+                      RM {pricing.weekdayRate}
+                    </span>
                   </div>
                 </div>
               </div>

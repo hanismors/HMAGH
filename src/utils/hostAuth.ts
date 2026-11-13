@@ -8,6 +8,9 @@ export const MAX_BOOKED_DATES = 1000;
 export const MAX_SETTINGS_URL_LENGTH = 500;
 export const MAX_COHOST_EMAIL_LENGTH = 120;
 export const MAX_COHOST_LABEL_LENGTH = 60;
+export const MAX_CUSTOM_RATES = 366;
+export const MIN_RATE_MYR = 50;
+export const MAX_RATE_MYR = 10000;
 export const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -107,3 +110,39 @@ export function sanitizeHostSettingsPayload(
     sheetUrl: safeSheet,
   };
 }
+
+/**
+ * Sanitizes weekdayRate, weekendRate, and customRates map to match firestore.rules bounds.
+ */
+export function sanitizePricingPayload(
+  weekdayRate?: number | null,
+  weekendRate?: number | null,
+  customRates?: Record<string, number> | null
+): { weekdayRate: number; weekendRate: number; customRates: Record<string, number> } {
+  const clampRate = (val: unknown, fallback: number): number => {
+    const num = typeof val === 'number' ? Math.round(val) : Number(val);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.max(MIN_RATE_MYR, Math.min(MAX_RATE_MYR, Math.round(num)));
+  };
+
+  const cleanCustom: Record<string, number> = {};
+  if (customRates && typeof customRates === 'object') {
+    const keys = Object.keys(customRates)
+      .filter((k) => DATE_KEY_REGEX.test(k))
+      .sort()
+      .slice(0, MAX_CUSTOM_RATES);
+    for (const k of keys) {
+      const r = Math.round(Number(customRates[k]));
+      if (Number.isFinite(r) && r >= MIN_RATE_MYR && r <= MAX_RATE_MYR) {
+        cleanCustom[k] = r;
+      }
+    }
+  }
+
+  return {
+    weekdayRate: clampRate(weekdayRate, 200),
+    weekendRate: clampRate(weekendRate, 220),
+    customRates: cleanCustom,
+  };
+}
+

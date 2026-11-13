@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -11,12 +11,13 @@ import { BookingModal } from './components/BookingModal';
 import { HostConfigModal } from './components/HostConfigModal';
 import { HostLoginModal } from './components/HostLoginModal';
 import { parseIcsContent } from './utils/ical';
-import { sanitizeBookedDatesPayload } from './utils/hostAuth';
+import { DEFAULT_PRICING_CONFIG, type PricingConfig } from './utils/calendar';
+import { sanitizeBookedDatesPayload, sanitizePricingPayload } from './utils/hostAuth';
 import { auth } from './firebase';
 import {
   verifyHostPermissions,
   subscribeToPropertyCalendar,
-  savePropertyBookedDates,
+  savePropertyCalendarState,
   loadPrivateHostSettings,
   savePrivateHostSettings,
   subscribeToCohosts,
@@ -27,6 +28,17 @@ import {
 
 export default function App() {
   const [bookedDates, setBookedDates] = useState<string[]>([]);
+  const [pricing, setPricing] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
+  const pricingRef = useRef<PricingConfig>(DEFAULT_PRICING_CONFIG);
+  const bookedDatesRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    pricingRef.current = pricing;
+  }, [pricing]);
+
+  useEffect(() => {
+    bookedDatesRef.current = bookedDates;
+  }, [bookedDates]);
 
   const [selectedBookingDate, setSelectedBookingDate] = useState<string | null>(null);
   const [isHostConfigOpen, setIsHostConfigOpen] = useState<boolean>(false);
@@ -63,13 +75,11 @@ export default function App() {
         setIsAuthorizedHost(status.isHost);
         setIsPrimaryHost(status.isPrimaryHost);
         if (status.isHost) {
-          // Load private integration URLs strictly for verified host
           const settings = await loadPrivateHostSettings().catch(() => null);
           if (settings) {
             setPrivateIcalUrl(settings.icalUrl);
             setPrivateSheetUrl(settings.sheetUrl);
           }
-          // If host just authenticated from the login gate modal, transition straight into HostConfigModal
           setIsHostLoginOpen((wasOpen) => {
             if (wasOpen) {
               setIsHostConfigOpen(true);
@@ -127,12 +137,13 @@ export default function App() {
     }
   }, []);
 
-  // Subscribe to real-time Firestore availability calendar (public non-PII doc)
+  // Subscribe to real-time Firestore availability calendar & dynamic pricing
   useEffect(() => {
     const unsubscribe = subscribeToPropertyCalendar(
-      (cloudDates) => {
-        if (cloudDates !== null) {
-          setBookedDates(cloudDates);
+      (snapshot) => {
+        if (snapshot !== null) {
+          setBookedDates(snapshot.bookedDates);
+          setPricing(snapshot.pricing);
         }
       },
       (err) => {
@@ -143,7 +154,7 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Host-only update: saves directly to Cloud Firestore
+  // Host-only update for booked dates: saves directly to Cloud Firestore alongside current pricing
   const handleUpdateBookedDates = async (newDates: string[]) => {
     if (!isAuthorizedHost || !authUser) {
       setIsHostConfigOpen(false);
@@ -156,7 +167,30 @@ export default function App() {
 
     setIsSavingCloud(true);
     try {
-      await savePropertyBookedDates(sanitized, authUser.uid);
+      await savePropertyCalendarState(sanitized, pricingRef.current, authUser.uid);
+    } finally {
+      setIsSavingCloud(false);
+    }
+  };
+
+  // Host-only update for standard & peak event pricing (e.g., F1/MotoGP): saves directly to Cloud Firestore
+  const handleUpdatePricing = async (newPricing: PricingConfig) => {
+    if (!isAuthorizedHost || !authUser) {
+      setIsHostConfigOpen(false);
+      setIsHostLoginOpen(true);
+      return;
+    }
+
+    const sanitizedPricing = sanitizePricingPayload(
+      newPricing.weekdayRate,
+      newPricing.weekendRate,
+      newPricing.customRates
+    );
+    setPricing(sanitizedPricing);
+
+    setIsSavingCloud(true);
+    try {
+      await savePropertyCalendarState(bookedDatesRef.current, sanitizedPricing, authUser.uid);
     } finally {
       setIsSavingCloud(false);
     }
@@ -206,7 +240,7 @@ export default function App() {
           setBookedDates((prev) => {
             const merged = sanitizeBookedDatesPayload([...prev, ...allBookedDates]);
             if (isAuthorizedHost && authUser) {
-              savePropertyBookedDates(merged, authUser.uid).catch(() => {});
+              savePropertyCalendarState(merged, pricingRef.current, authUser.uid).catch(() => {});
             }
             return merged;
           });
@@ -252,7 +286,7 @@ export default function App() {
 
       <main className="flex-grow">
         {/* 2. Hero Section */}
-        <Hero onCheckDatesClick={handleScrollToCalendar} />
+        <Hero onCheckDatesClick={handleScrollToCalendar} pricing={pricing} />
 
         {/* 3. Key Highlights Bar */}
         <Highlights />
@@ -263,6 +297,7 @@ export default function App() {
         {/* 5. Interactive Availability Calendar */}
         <AvailabilityCalendar 
           bookedDates={bookedDates}
+          pricing={pricing}
           onSelectDate={(dateKey) => setSelectedBookingDate(dateKey)}
           onOpenHostConfig={handleOpenHostPortal}
           onOpenHostLogin={() => setIsHostLoginOpen(true)}
@@ -279,6 +314,7 @@ export default function App() {
       {/* Footer */}
       <Footer
         onCheckDatesClick={handleScrollToCalendar}
+        pricing={pricing}
         isHostAuthenticated={isAuthorizedHost}
         onHostAccessClick={handleOpenHostPortal}
       />
@@ -287,6 +323,7 @@ export default function App() {
       {selectedBookingDate && (
         <BookingModal 
           checkInDate={selectedBookingDate}
+          pricing={pricing}
           onClose={() => setSelectedBookingDate(null)}
         />
       )}
@@ -301,11 +338,13 @@ export default function App() {
         />
       )}
 
-      {/* Host Dates Configuration Modal (Strictly rendered ONLY when verified as host) */}
+      {/* Host Dates & Pricing Configuration Modal (Strictly rendered ONLY when verified as host) */}
       {isHostConfigOpen && isAuthorizedHost && (
         <HostConfigModal
           bookedDates={bookedDates}
+          pricing={pricing}
           onUpdateBookedDates={handleUpdateBookedDates}
+          onUpdatePricing={handleUpdatePricing}
           onClose={() => setIsHostConfigOpen(false)}
           hostEmail={authUser?.email}
           isPrimaryHost={isPrimaryHost}

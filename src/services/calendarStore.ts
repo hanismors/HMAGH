@@ -17,7 +17,9 @@ import {
   sanitizeBookedDatesPayload,
   sanitizeCohostInput,
   sanitizeHostSettingsPayload,
+  sanitizePricingPayload,
 } from '../utils/hostAuth';
+import { DEFAULT_PRICING_CONFIG, type PricingConfig } from '../utils/calendar';
 
 export const PROPERTY_DOC_ID = 'hma-guesthouse';
 const PROPERTY_PATH = `properties/${PROPERTY_DOC_ID}`;
@@ -33,6 +35,11 @@ export interface CohostRecord {
   email: string;
   label: string;
   role: 'cohost';
+}
+
+export interface PropertyCalendarSnapshot {
+  bookedDates: string[];
+  pricing: PricingConfig;
 }
 
 /**
@@ -74,11 +81,10 @@ export async function verifyHostPermissions(user: User | null): Promise<HostPerm
 }
 
 /**
- * Subscribes to the public availability calendar document (/properties/hma-guesthouse).
- * Contains only non-PII bookedDates array.
+ * Subscribes to the public availability & pricing document (/properties/hma-guesthouse).
  */
 export function subscribeToPropertyCalendar(
-  onData: (dates: string[] | null) => void,
+  onData: (data: PropertyCalendarSnapshot | null) => void,
   onError?: (err: unknown) => void
 ): Unsubscribe {
   return onSnapshot(
@@ -89,11 +95,15 @@ export function subscribeToPropertyCalendar(
         return;
       }
       const data = snapshot.data();
-      if (Array.isArray(data?.bookedDates)) {
-        onData(sanitizeBookedDatesPayload(data.bookedDates));
-      } else {
-        onData([]);
-      }
+      const bookedDates = Array.isArray(data?.bookedDates)
+        ? sanitizeBookedDatesPayload(data.bookedDates)
+        : [];
+      const pricing = sanitizePricingPayload(
+        typeof data?.weekdayRate === 'number' ? data.weekdayRate : DEFAULT_PRICING_CONFIG.weekdayRate,
+        typeof data?.weekendRate === 'number' ? data.weekendRate : DEFAULT_PRICING_CONFIG.weekendRate,
+        data?.customRates && typeof data.customRates === 'object' ? data.customRates : {}
+      );
+      onData({ bookedDates, pricing });
     },
     (error) => {
       if (onError) {
@@ -105,20 +115,29 @@ export function subscribeToPropertyCalendar(
 }
 
 /**
- * Saves bookedDates to Firestore. Protected by firestore.rules so only primary host or co-host succeeds.
+ * Saves bookedDates and pricing config to Firestore. Protected by firestore.rules.
  */
-export async function savePropertyBookedDates(
+export async function savePropertyCalendarState(
   bookedDates: string[],
+  pricing: PricingConfig,
   uid: string
-): Promise<string[]> {
-  const sanitized = sanitizeBookedDatesPayload(bookedDates);
+): Promise<{ bookedDates: string[]; pricing: PricingConfig }> {
+  const sanitizedDates = sanitizeBookedDatesPayload(bookedDates);
+  const sanitizedPricing = sanitizePricingPayload(
+    pricing.weekdayRate,
+    pricing.weekendRate,
+    pricing.customRates
+  );
   try {
     await setDoc(doc(db, 'properties', PROPERTY_DOC_ID), {
-      bookedDates: sanitized,
+      bookedDates: sanitizedDates,
+      weekdayRate: sanitizedPricing.weekdayRate,
+      weekendRate: sanitizedPricing.weekendRate,
+      customRates: sanitizedPricing.customRates,
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
-    return sanitized;
+    return { bookedDates: sanitizedDates, pricing: sanitizedPricing };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, PROPERTY_PATH);
   }

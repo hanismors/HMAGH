@@ -2,17 +2,29 @@
   "entities": {
     "PropertyCalendar": {
       "title": "PropertyCalendar",
-      "description": "Public reservation calendar availability (booked date keys only, zero PII) for HMA Guesthouse.",
+      "description": "Public reservation calendar availability and nightly pricing configuration (zero PII) for HMA Guesthouse.",
       "type": "object",
       "properties": {
         "bookedDates": {
           "type": "array",
           "description": "Sorted list of booked stay night date strings in YYYY-MM-DD format (max 1000)."
         },
+        "weekdayRate": {
+          "type": "integer",
+          "description": "Standard direct nightly rate in MYR for weekday nights (Sun-Thu). Default 200."
+        },
+        "weekendRate": {
+          "type": "integer",
+          "description": "Standard direct nightly rate in MYR for weekend nights (Fri-Sat). Default 220."
+        },
+        "customRates": {
+          "type": "object",
+          "description": "Optional date-keyed (YYYY-MM-DD) custom nightly rates in MYR for peak events like F1 or MotoGP (max 366 overrides)."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp when availability was last modified by the host."
+          "description": "Server timestamp when availability or pricing was last modified by the host."
         },
         "updatedBy": {
           "type": "string",
@@ -107,7 +119,7 @@
   "firestore": {
     "/properties/{propertyId}": {
       "schema": { "$ref": "#/entities/PropertyCalendar" },
-      "description": "Publicly readable calendar availability document (only 'hma-guesthouse'), writable exclusively by verified host or authorized co-hosts."
+      "description": "Publicly readable calendar availability & dynamic pricing document (only 'hma-guesthouse'), writable exclusively by verified host or authorized co-hosts."
     },
     "/hostSettings/{settingId}": {
       "schema": { "$ref": "#/entities/HostSettings" },

@@ -77,3 +77,27 @@ test('sanitizeHostSettingsPayload trims whitespace and enforces max length', () 
   assert.equal(result.icalUrl.length, MAX_SETTINGS_URL_LENGTH);
   assert.equal(result.sheetUrl, 'https://docs.google.com/sheet');
 });
+
+test('sanitizePricingPayload clamps rates and filters custom peak dates', async () => {
+  const { sanitizePricingPayload, MAX_CUSTOM_RATES } = await import('./hostAuth');
+  const cleaned = sanitizePricingPayload(10, 999999, {
+    '2026-11-20': 450,
+    'invalid': 300,
+    '2026-11-21': 5, // below min 50 -> dropped
+  });
+  assert.equal(cleaned.weekdayRate, 50);
+  assert.equal(cleaned.weekendRate, 10000);
+  assert.deepEqual(cleaned.customRates, { '2026-11-20': 450 });
+
+  const many: Record<string, number> = {};
+  for (let y = 2027; y <= 2028; y++) {
+    for (let m = 1; m <= 12; m++) {
+      for (let d = 1; d <= 20; d++) {
+        many[`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`] = 350;
+      }
+    }
+  }
+  const capped = sanitizePricingPayload(200, 220, many);
+  assert.equal(Object.keys(capped.customRates).length, MAX_CUSTOM_RATES);
+});
+

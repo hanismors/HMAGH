@@ -1,11 +1,26 @@
 /**
- * Calendar and booking utility helpers for HMA Guesthouse
+ * Calendar, dynamic pricing, and booking utility helpers for HMA Guesthouse
  */
 
-export const BASE_RATE_MYR = 194;
+export const BASE_RATE_MYR = 200; // Standard direct weekday rate (Sun-Thu nights)
+export const WEEKEND_RATE_MYR = 220; // Weekend rate (Fri-Sat nights)
 export const HOST_PHONE = '+60 19-279 7339';
 export const HOST_WHATSAPP_NUMBER = '60192797339';
 export const DEFAULT_BOOKING_COM_ICAL_URL = 'https://admin.booking.com/hotel/hoteladmin/ical.html?t=a808dd41-cffc-43ec-9f0b-7ec382c86825';
+
+export type RateType = 'custom' | 'weekend' | 'weekday';
+
+export interface PricingConfig {
+  weekdayRate: number;
+  weekendRate: number;
+  customRates: Record<string, number>;
+}
+
+export const DEFAULT_PRICING_CONFIG: PricingConfig = {
+  weekdayRate: BASE_RATE_MYR,
+  weekendRate: WEEKEND_RATE_MYR,
+  customRates: {},
+};
 
 /**
  * Returns YYYY-MM-DD format for a given Date in local time
@@ -26,12 +41,12 @@ export function parseDateKey(key: string): Date {
 }
 
 /**
- * Formats a date string into readable English (e.g., "Saturday, 14 Nov 2026")
+ * Formats a date string into readable English or Bahasa Melayu
  */
-export function formatDisplayDate(dateKey: string): string {
+export function formatDisplayDate(dateKey: string, lang: 'en' | 'ms' = 'en'): string {
   if (!dateKey) return '';
   const d = parseDateKey(dateKey);
-  return d.toLocaleDateString('en-MY', {
+  return d.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-MY', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -45,6 +60,33 @@ export function formatDisplayDate(dateKey: string): string {
 export function isPastDate(dateKey: string, todayKey?: string): boolean {
   const today = todayKey || formatDateKey(new Date());
   return dateKey < today;
+}
+
+/**
+ * Checks whether a stay night falls on a weekend night (Friday or Saturday check-in)
+ */
+export function isWeekendNight(dateKey: string): boolean {
+  const d = parseDateKey(dateKey);
+  const day = d.getDay(); // 5 = Friday, 6 = Saturday
+  return day === 5 || day === 6;
+}
+
+/**
+ * Resolves the nightly rate and rate tier for a specific stay night.
+ * Priority: Custom peak/event override (e.g. F1/MotoGP) > Weekend (Fri/Sat) > Weekday (Sun-Thu)
+ */
+export function getNightRate(
+  dateKey: string,
+  pricing: PricingConfig = DEFAULT_PRICING_CONFIG
+): { rate: number; rateType: RateType } {
+  const custom = pricing.customRates?.[dateKey];
+  if (typeof custom === 'number' && Number.isFinite(custom) && custom > 0) {
+    return { rate: Math.round(custom), rateType: 'custom' };
+  }
+  if (isWeekendNight(dateKey)) {
+    return { rate: pricing.weekendRate, rateType: 'weekend' };
+  }
+  return { rate: pricing.weekdayRate, rateType: 'weekday' };
 }
 
 /**
@@ -66,6 +108,8 @@ export interface CalendarDay {
   isBooked: boolean;
   isAvailable: boolean;
   isToday: boolean;
+  nightlyRate: number;
+  rateType: RateType;
 }
 
 /**
@@ -75,7 +119,8 @@ export function getMonthCalendarGrid(
   year: number,
   month: number, // 0-indexed (0 = Jan, 11 = Dec)
   bookedDates: string[] = [],
-  todayKey?: string
+  todayKey?: string,
+  pricing: PricingConfig = DEFAULT_PRICING_CONFIG
 ): CalendarDay[] {
   const currentTodayKey = todayKey || formatDateKey(new Date());
   const bookedSet = new Set(bookedDates);
@@ -90,62 +135,42 @@ export function getMonthCalendarGrid(
 
   const days: CalendarDay[] = [];
 
+  const pushDay = (date: Date, dayNum: number, isCurrentMonth: boolean) => {
+    const dateKey = formatDateKey(date);
+    const past = isPastDate(dateKey, currentTodayKey);
+    const booked = isDateBooked(dateKey, bookedSet);
+    const { rate, rateType } = getNightRate(dateKey, pricing);
+    days.push({
+      date,
+      dateKey,
+      dayNumber: dayNum,
+      isCurrentMonth,
+      isPast: past,
+      isBooked: booked,
+      isAvailable: !past && !booked,
+      isToday: dateKey === currentTodayKey,
+      nightlyRate: rate,
+      rateType,
+    });
+  };
+
   // Previous month trailing padding
   const prevMonthDays = new Date(year, month, 0).getDate();
   for (let i = startingDayOfWeek - 1; i >= 0; i--) {
     const dayNum = prevMonthDays - i;
-    const date = new Date(year, month - 1, dayNum);
-    const dateKey = formatDateKey(date);
-    const past = isPastDate(dateKey, currentTodayKey);
-    const booked = isDateBooked(dateKey, bookedSet);
-    days.push({
-      date,
-      dateKey,
-      dayNumber: dayNum,
-      isCurrentMonth: false,
-      isPast: past,
-      isBooked: booked,
-      isAvailable: !past && !booked,
-      isToday: dateKey === currentTodayKey,
-    });
+    pushDay(new Date(year, month - 1, dayNum), dayNum, false);
   }
 
   // Current month days
   for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
-    const date = new Date(year, month, dayNum);
-    const dateKey = formatDateKey(date);
-    const past = isPastDate(dateKey, currentTodayKey);
-    const booked = isDateBooked(dateKey, bookedSet);
-    days.push({
-      date,
-      dateKey,
-      dayNumber: dayNum,
-      isCurrentMonth: true,
-      isPast: past,
-      isBooked: booked,
-      isAvailable: !past && !booked,
-      isToday: dateKey === currentTodayKey,
-    });
+    pushDay(new Date(year, month, dayNum), dayNum, true);
   }
 
   // Next month leading padding to complete the 7-day row
   const remainingCells = 7 - (days.length % 7);
   if (remainingCells < 7) {
     for (let dayNum = 1; dayNum <= remainingCells; dayNum++) {
-      const date = new Date(year, month + 1, dayNum);
-      const dateKey = formatDateKey(date);
-      const past = isPastDate(dateKey, currentTodayKey);
-      const booked = isDateBooked(dateKey, bookedSet);
-      days.push({
-        date,
-        dateKey,
-        dayNumber: dayNum,
-        isCurrentMonth: false,
-        isPast: past,
-        isBooked: booked,
-        isAvailable: !past && !booked,
-        isToday: dateKey === currentTodayKey,
-      });
+      pushDay(new Date(year, month + 1, dayNum), dayNum, false);
     }
   }
 
@@ -153,7 +178,16 @@ export function getMonthCalendarGrid(
 }
 
 /**
- * Calculates number of nights between checkIn and checkOut, or defaults to 1
+ * Adds days to a date string and returns formatted key
+ */
+export function addDays(dateKey: string, days: number): string {
+  const d = parseDateKey(dateKey);
+  d.setDate(d.getDate() + days);
+  return formatDateKey(d);
+}
+
+/**
+ * Calculates number of nights between checkIn and checkOut (simple flat fallback)
  */
 export function calculateStay(
   checkInKey: string,
@@ -165,7 +199,6 @@ export function calculateStay(
   }
 
   if (!checkOutKey || checkOutKey <= checkInKey) {
-    // Default single night
     return { nights: 1, totalRM: ratePerNight };
   }
 
@@ -179,17 +212,62 @@ export function calculateStay(
   };
 }
 
-/**
- * Adds days to a date string and returns formatted key
- */
-export function addDays(dateKey: string, days: number): string {
-  const d = parseDateKey(dateKey);
-  d.setDate(d.getDate() + days);
-  return formatDateKey(d);
+export interface NightBreakdown {
+  dateKey: string;
+  rate: number;
+  rateType: RateType;
 }
 
 /**
- * Builds the direct WhatsApp inquiry URL with pre-filled message
+ * Calculates total stay price night-by-night using weekday, weekend, and F1/event overrides
+ */
+export function calculateStayDetailed(
+  checkInKey: string,
+  nights: number,
+  pricing: PricingConfig = DEFAULT_PRICING_CONFIG
+): {
+  nights: number;
+  totalRM: number;
+  breakdown: NightBreakdown[];
+  hasCustomRate: boolean;
+  hasWeekendRate: boolean;
+} {
+  if (!checkInKey || nights <= 0) {
+    return {
+      nights: 0,
+      totalRM: 0,
+      breakdown: [],
+      hasCustomRate: false,
+      hasWeekendRate: false,
+    };
+  }
+
+  const safeNights = Math.max(1, Math.min(30, Math.round(nights)));
+  const breakdown: NightBreakdown[] = [];
+  let totalRM = 0;
+  let hasCustomRate = false;
+  let hasWeekendRate = false;
+
+  for (let i = 0; i < safeNights; i++) {
+    const dateKey = addDays(checkInKey, i);
+    const { rate, rateType } = getNightRate(dateKey, pricing);
+    totalRM += rate;
+    if (rateType === 'custom') hasCustomRate = true;
+    if (rateType === 'weekend') hasWeekendRate = true;
+    breakdown.push({ dateKey, rate, rateType });
+  }
+
+  return {
+    nights: safeNights,
+    totalRM,
+    breakdown,
+    hasCustomRate,
+    hasWeekendRate,
+  };
+}
+
+/**
+ * Builds the direct WhatsApp inquiry URL with pre-filled bilingual message
  */
 export function buildWhatsAppBookingUrl(params: {
   checkInDate: string;
@@ -198,19 +276,59 @@ export function buildWhatsAppBookingUrl(params: {
   guests?: number;
   guestName?: string;
   specialRequests?: string;
+  totalRM?: number;
+  pricing?: PricingConfig;
+  lang?: 'en' | 'ms';
 }): string {
-  const { checkInDate, checkOutDate, nights = 1, guests = 4, guestName, specialRequests } = params;
+  const {
+    checkInDate,
+    checkOutDate,
+    nights = 1,
+    guests = 4,
+    guestName,
+    specialRequests,
+    totalRM,
+    pricing = DEFAULT_PRICING_CONFIG,
+    lang = 'en',
+  } = params;
+
+  const computedTotal =
+    typeof totalRM === 'number'
+      ? totalRM
+      : calculateStayDetailed(checkInDate, nights, pricing).totalRM;
+
+  if (lang === 'ms') {
+    let message = `Assalamualaikum / Salam sejahtera HMA Guesthouse! 🌿\nSaya ingin bertanyakan kekosongan & tempahan penginapan:\n\n`;
+    message += `• Homestay: HMA Guesthouse (Sepang, dekat KLIA)\n`;
+    message += `• Tarikh Daftar Masuk: ${formatDisplayDate(checkInDate, 'ms')} (dari 2:00 PM)\n`;
+    if (checkOutDate) {
+      message += `• Tarikh Daftar Keluar: ${formatDisplayDate(checkOutDate, 'ms')} (sebelum 12:00 PM)\n`;
+    }
+    message += `• Tempoh: ${nights} Malam\n`;
+    message += `• Tetamu: ${guests} orang dewasa (Selesa maks 6)\n`;
+    message += `• Anggaran Kadar: RM ${computedTotal}\n`;
+
+    if (guestName && guestName.trim()) {
+      message += `• Nama: ${guestName.trim()}\n`;
+    }
+    if (specialRequests && specialRequests.trim()) {
+      message += `• Nota / Waktu Ketibaan: ${specialRequests.trim()}\n`;
+    }
+
+    message += `\nBoleh sahkan jika tarikh ini masih kosong? Terima kasih!`;
+    return `https://wa.me/${HOST_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  }
 
   let message = `Hello HMA Guesthouse! 🌿\nI would like to inquire about booking my stay:\n\n`;
   message += `• Homestay: HMA Guesthouse (Sepang, near KLIA)\n`;
-  message += `• Check-in Date: ${formatDisplayDate(checkInDate)} (from 2:00 PM)\n`;
+  message += `• Check-in Date: ${formatDisplayDate(checkInDate, 'en')} (from 2:00 PM)\n`;
 
   if (checkOutDate) {
-    message += `• Check-out Date: ${formatDisplayDate(checkOutDate)} (by 12:00 PM)\n`;
+    message += `• Check-out Date: ${formatDisplayDate(checkOutDate, 'en')} (by 12:00 PM)\n`;
   }
   message += `• Duration: ${nights} ${nights === 1 ? 'Night' : 'Nights'}\n`;
-  message += `• Guests: ${guests} guests (Max 6)\n`;
-  message += `• Estimated Rate: RM ${nights * BASE_RATE_MYR} (RM ${BASE_RATE_MYR}/night)\n`;
+  message += `• Guests: ${guests} adults (Comfortably fits 6)\n`;
+  message += `• Estimated Rate: RM ${computedTotal}\n`;
 
   if (guestName && guestName.trim()) {
     message += `• Inquirer Name: ${guestName.trim()}\n`;
@@ -228,9 +346,10 @@ export function buildWhatsAppBookingUrl(params: {
 /**
  * Quick WhatsApp link for general inquiries (Hero / Footer)
  */
-export function buildGeneralWhatsAppUrl(): string {
-  const message = `Hello HMA Guesthouse! 🌿\nI would like to check room availability and rates for an upcoming stay near KLIA / Sepang Circuit.\nCould you please assist me? Thank you!`;
+export function buildGeneralWhatsAppUrl(lang: 'en' | 'ms' = 'en'): string {
+  const message =
+    lang === 'ms'
+      ? `Salam sejahtera HMA Guesthouse! 🌿\nSaya ingin semak kekosongan & kadar harga homestay dekat KLIA / Litar Sepang.\nBoleh bantu saya? Terima kasih!`
+      : `Hello HMA Guesthouse! 🌿\nI would like to check availability and rates for an upcoming stay near KLIA / Sepang Circuit.\nCould you please assist me? Thank you!`;
   return `https://wa.me/${HOST_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
-
-

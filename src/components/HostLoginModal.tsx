@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Lock, ShieldAlert, LogOut, Loader2, ShieldCheck } from 'lucide-react';
 import { signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface HostLoginModalProps {
   user: User | null;
@@ -17,6 +18,7 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
   isCheckingAuth,
   onClose,
 }) => {
+  const { t } = useLanguage();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -92,10 +94,10 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
             </div>
             <div>
               <span className="text-[11px] font-semibold text-emerald-300 uppercase tracking-wider block">
-                Host-Only Portal
+                {t.hostGate.badge}
               </span>
               <h3 id="host-login-title" className="text-lg font-bold">
-                Owner Verification Required
+                {t.hostGate.title}
               </h3>
             </div>
           </div>
@@ -115,7 +117,7 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
           {isCheckingAuth ? (
             <div className="py-8 flex flex-col items-center justify-center gap-3 text-stone-600">
               <Loader2 className="w-7 h-7 animate-spin text-[#1b4332]" />
-              <p className="text-sm font-medium">Verifying host session...</p>
+              <p className="text-sm font-medium">{t.hostGate.verifying}</p>
             </div>
           ) : user && !isAuthorizedHost ? (
             /* Signed in with an unauthorized Google account */
@@ -123,11 +125,11 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
               <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
                 <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                 <div className="space-y-1 text-xs sm:text-sm">
-                  <p className="font-bold text-rose-900">Access Restricted to Property Host</p>
+                  <p className="font-bold text-rose-900">{t.hostGate.restrictedTitle}</p>
                   <p className="text-rose-800 leading-relaxed">
-                    You are currently signed in as{' '}
-                    <span className="font-semibold underline">{user.email || 'another account'}</span>,
-                    which does not have permission to edit HMA Guesthouse reservations.
+                    {t.hostGate.restrictedBodyPrefix}{' '}
+                    <span className="font-semibold underline">{user.email || 'another account'}</span>,{' '}
+                    {t.hostGate.restrictedBodySuffix}
                   </p>
                 </div>
               </div>
@@ -146,7 +148,7 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
                   className="flex-1 py-2.5 px-4 bg-[#1b4332] hover:bg-[#143527] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {isSigningIn && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Switch Google Account</span>
+                  <span>{t.hostGate.switchAccount}</span>
                 </button>
                 <button
                   type="button"
@@ -154,7 +156,7 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
                   className="py-2.5 px-4 border border-stone-300 hover:bg-stone-50 text-stone-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
+                  <span>{t.hostGate.signOut}</span>
                 </button>
               </div>
             </div>
@@ -164,10 +166,10 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
               <div className="p-4 rounded-2xl bg-[#fbf9f5] border border-stone-200 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#1b4332]">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Protected Calendar Controls</span>
+                  <span>{t.hostGate.protectedTitle}</span>
                 </div>
                 <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Only the verified owner of <span className="font-semibold text-stone-800">HMA Guesthouse</span> can mark booked dates, clear reservations, or configure Booking.com calendar synchronization.
+                  {t.hostGate.protectedBody}
                 </p>
               </div>
 
@@ -205,11 +207,11 @@ export const HostLoginModal: React.FC<HostLoginModalProps> = ({
                     />
                   </svg>
                 )}
-                <span>{isSigningIn ? 'Signing in...' : 'Sign in with Google (Host Only)'}</span>
+                <span>{isSigningIn ? t.hostGate.signingIn : t.hostGate.signInBtn}</span>
               </button>
 
               <p className="text-[11px] text-center text-stone-500">
-                Guests looking to reserve a stay can simply close this window and click any green date on the calendar.
+                {t.hostGate.guestNote}
               </p>
             </div>
           )}
