@@ -22,7 +22,7 @@ import {
   UserPlus,
   Crown
 } from 'lucide-react';
-import { formatDateKey, addDays, formatDisplayDate, generateDefaultBookedDates, DEFAULT_BOOKING_COM_ICAL_URL } from '../utils/calendar';
+import { formatDateKey, addDays, formatDisplayDate, DEFAULT_BOOKING_COM_ICAL_URL } from '../utils/calendar';
 import { generateDateRange, parseIcsContent, generateIcsFeed } from '../utils/ical';
 import { AUTHORIZED_HOST_EMAIL, sanitizeCohostInput } from '../utils/hostAuth';
 import type { CohostRecord } from '../services/calendarStore';
@@ -68,7 +68,7 @@ export const HostConfigModal: React.FC<HostConfigModalProps> = ({
 
   // Booking.com / iCal Sync State
   const [bookingIcalUrl, setBookingIcalUrl] = useState<string>(() => {
-    return initialIcalUrl || localStorage.getItem('hma_booking_ical_url') || DEFAULT_BOOKING_COM_ICAL_URL;
+    return initialIcalUrl || DEFAULT_BOOKING_COM_ICAL_URL;
   });
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -203,7 +203,6 @@ export const HostConfigModal: React.FC<HostConfigModalProps> = ({
     }
 
     const trimmedUrl = bookingIcalUrl.trim();
-    localStorage.setItem('hma_booking_ical_url', trimmedUrl);
     if (onSaveSettings) {
       await onSaveSettings(trimmedUrl, sheetUrl);
     }
@@ -1051,19 +1050,11 @@ export const HostConfigModal: React.FC<HostConfigModalProps> = ({
         </div>
 
         {/* Docked Action Footer: Always visible at bottom */}
-        <div className="shrink-0 px-6 py-3.5 bg-stone-50/90 border-t border-stone-200 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              const defaults = generateDefaultBookedDates();
-              onUpdateBookedDates(defaults);
-              setRawText(defaults.join('\n'));
-              showNotice('success', 'Reset to sample demo dates.');
-            }}
-            className="text-xs text-stone-500 hover:text-stone-800 underline cursor-pointer"
-          >
-            Reset to sample demo dates
-          </button>
+        <div className="shrink-0 px-6 py-3.5 bg-stone-50/90 border-t border-stone-200 flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 text-xs text-stone-500">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <span>Saved directly to Cloud Firestore</span>
+          </span>
           <button
             type="button"
             onClick={onClose}

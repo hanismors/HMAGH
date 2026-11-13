@@ -10,7 +10,6 @@ import { Footer } from './components/Footer';
 import { BookingModal } from './components/BookingModal';
 import { HostConfigModal } from './components/HostConfigModal';
 import { HostLoginModal } from './components/HostLoginModal';
-import { generateDefaultBookedDates } from './utils/calendar';
 import { parseIcsContent } from './utils/ical';
 import { sanitizeBookedDatesPayload } from './utils/hostAuth';
 import { auth } from './firebase';
@@ -27,20 +26,7 @@ import {
 } from './services/calendarStore';
 
 export default function App() {
-  const [bookedDates, setBookedDates] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('hma_booked_dates');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return sanitizeBookedDatesPayload(parsed);
-        }
-      }
-    } catch {
-      // fallback to generated defaults
-    }
-    return generateDefaultBookedDates();
-  });
+  const [bookedDates, setBookedDates] = useState<string[]>([]);
 
   const [selectedBookingDate, setSelectedBookingDate] = useState<string | null>(null);
   const [isHostConfigOpen, setIsHostConfigOpen] = useState<boolean>(false);
@@ -131,17 +117,22 @@ export default function App() {
     }
   }, [isAuthorizedHost]);
 
+  // Clear any legacy local browser storage keys so no stale/demo dates remain locally
+  useEffect(() => {
+    try {
+      localStorage.removeItem('hma_booked_dates');
+      localStorage.removeItem('hma_booking_ical_url');
+    } catch {
+      // ignore storage restrictions
+    }
+  }, []);
+
   // Subscribe to real-time Firestore availability calendar (public non-PII doc)
   useEffect(() => {
     const unsubscribe = subscribeToPropertyCalendar(
       (cloudDates) => {
         if (cloudDates !== null) {
           setBookedDates(cloudDates);
-          try {
-            localStorage.setItem('hma_booked_dates', JSON.stringify(cloudDates));
-          } catch {
-            // ignore storage errors
-          }
         }
       },
       (err) => {
@@ -152,7 +143,7 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Host-only update: saves to Cloud Firestore + localStorage cache
+  // Host-only update: saves directly to Cloud Firestore
   const handleUpdateBookedDates = async (newDates: string[]) => {
     if (!isAuthorizedHost || !authUser) {
       setIsHostConfigOpen(false);
@@ -162,11 +153,6 @@ export default function App() {
 
     const sanitized = sanitizeBookedDatesPayload(newDates);
     setBookedDates(sanitized);
-    try {
-      localStorage.setItem('hma_booked_dates', JSON.stringify(sanitized));
-    } catch {
-      // ignore
-    }
 
     setIsSavingCloud(true);
     try {
@@ -219,11 +205,6 @@ export default function App() {
         if (allBookedDates.length > 0) {
           setBookedDates((prev) => {
             const merged = sanitizeBookedDatesPayload([...prev, ...allBookedDates]);
-            try {
-              localStorage.setItem('hma_booked_dates', JSON.stringify(merged));
-            } catch {
-              // ignore
-            }
             if (isAuthorizedHost && authUser) {
               savePropertyBookedDates(merged, authUser.uid).catch(() => {});
             }

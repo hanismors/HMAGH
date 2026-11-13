@@ -233,18 +233,4 @@ export function buildGeneralWhatsAppUrl(): string {
   return `https://wa.me/${HOST_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-/**
- * Real booked dates synced from Booking.com iCal calendar
- * DTSTART 2026-11-12 (Tonight)
- * DTSTART 2026-11-26 to 2026-11-30 (Nov 26-29 stay nights, checkout Nov 30)
- */
-export function generateDefaultBookedDates(): string[] {
-  return [
-    '2026-11-12',
-    '2026-11-26',
-    '2026-11-27',
-    '2026-11-28',
-    '2026-11-29',
-  ];
-}
 
