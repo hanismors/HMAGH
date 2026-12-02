@@ -14,7 +14,6 @@ Official landing page, live reservation availability calendar, and host manageme
   - **Weekday (Sun–Thu):** RM 200 / night
   - **Weekend (Fri–Sat):** RM 220 / night
   - **Peak / Event Overrides:** Custom nightly rates configurable by the host for F1, MotoGP, or holiday dates
-- **Direct Contact / WhatsApp:** `+60 19-279 7339`
 
 ---
 
